@@ -1,34 +1,62 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  baseURL: API_URL,
 });
 
-// Add token to requests if available
+// Helper to read role-specific token based on current path (fallbacks)
+const getTokenForRequest = () => {
+  try {
+    const path = window.location.pathname || '';
+    const recruiterRaw = localStorage.getItem('recruiterAuth');
+    const candidateRaw = localStorage.getItem('candidateAuth');
+
+    if (path.startsWith('/recruiter') && recruiterRaw) return JSON.parse(recruiterRaw).token;
+    if (path.startsWith('/candidate') && candidateRaw) return JSON.parse(candidateRaw).token;
+
+    // Fallback preference: recruiter then candidate
+    if (recruiterRaw) return JSON.parse(recruiterRaw).token;
+    if (candidateRaw) return JSON.parse(candidateRaw).token;
+  } catch (e) {
+    // ignore parsing errors
+  }
+  return null;
+};
+
+// Add JWT token to requests (role-aware)
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getTokenForRequest();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Handle 401 errors (unauthorized)
+// Handle 401 errors (remove role-specific auth only)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
+    const status = error.response?.status;
+    if (status === 401) {
+      try {
+        const path = window.location.pathname || '';
+        if (path.startsWith('/recruiter')) {
+          localStorage.removeItem('recruiterAuth');
+        } else if (path.startsWith('/candidate')) {
+          localStorage.removeItem('candidateAuth');
+        } else {
+          // if no clear path, try to remove whichever exists for current session preference
+          if (localStorage.getItem('recruiterAuth')) localStorage.removeItem('recruiterAuth');
+          if (localStorage.getItem('candidateAuth')) localStorage.removeItem('candidateAuth');
+        }
+      } catch (e) {
+        // ignore
+      }
       window.location.href = '/login';
     }
     return Promise.reject(error);
@@ -91,6 +119,15 @@ export const feedbackAPI = {
 export const recruiterAPI = {
   getMyJobs: () => api.get('/recruiter/jobs'),
   getJobApplications: (jobId) => api.get(`/recruiter/jobs/${jobId}/applications`),
+  searchCandidates: (params) => api.get('/recruiter/candidates/search', { params }),
+  getCandidateJobMatch: (candidateId, jobId) => api.get(`/recruiter/candidates/${candidateId}/match/${jobId}`),
+};
+
+// Candidate Profile API
+export const candidateAPI = {
+  getProfile: () => api.get('/candidate/profile'),
+  updateProfile: (data) => api.put('/candidate/profile', data),
+  getCandidateProfile: (candidateId) => api.get(`/candidate/profile/${candidateId}`),
 };
 
 export default api;

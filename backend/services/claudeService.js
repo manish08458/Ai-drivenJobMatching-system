@@ -15,6 +15,48 @@ async function matchCandidateToJob({ job, resumeText, feedbackSummary = '' }) {
     const jobRequirements = job.requirements || [];
     const jobSkills = job.skillsRequired || [];
 
+    // Safely handle job requirements - ensure it's an array
+    let safeJobRequirements = Array.isArray(jobRequirements) ? jobRequirements : [];
+    if (typeof jobRequirements === 'string') {
+      safeJobRequirements = jobRequirements.split(',').map(s => s.trim()).filter(s => s);
+    }
+
+    // Safely handle primary skills
+    let primarySkills = [];
+    if (job.primarySkills) {
+      if (Array.isArray(job.primarySkills)) {
+        primarySkills = job.primarySkills;
+      } else if (typeof job.primarySkills === 'string') {
+        primarySkills = job.primarySkills
+          .split(',')
+          .map(s => s.trim())
+          .filter(s => s);
+      }
+    }
+
+    // Safely handle secondary skills
+    let secondarySkills = [];
+    if (job.secondarySkills) {
+      if (Array.isArray(job.secondarySkills)) {
+        secondarySkills = job.secondarySkills;
+      } else if (typeof job.secondarySkills === 'string') {
+        secondarySkills = job.secondarySkills
+          .split(',')
+          .map(s => s.trim())
+          .filter(s => s);
+      }
+    }
+
+    // Build comprehensive job context
+    const allRequiredSkills = [...new Set([...safeJobRequirements, ...primarySkills])];
+    const skillsText = allRequiredSkills.length > 0 
+      ? allRequiredSkills.join(', ')
+      : 'Not specified';
+
+    const secondarySkillsText = secondarySkills.length > 0
+      ? secondarySkills.join(', ')
+      : 'None';
+
     let prompt = `You are an expert recruiter analyzing a candidate's resume against a job posting. 
 
 JOB TITLE: ${jobTitle}
@@ -23,7 +65,7 @@ JOB DESCRIPTION:
 ${jobDescription}
 
 JOB REQUIREMENTS:
-${jobRequirements.join(', ')}
+${safeJobRequirements.join(', ')}
 
 REQUIRED SKILLS:
 ${jobSkills.join(', ')}

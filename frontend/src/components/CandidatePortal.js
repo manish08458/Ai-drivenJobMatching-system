@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Card, Form, Button, Table, Alert, Badge, Modal, ListGroup, Spinner } from 'react-bootstrap';
+import { Container, Card, Form, Button, Table, Alert, Badge, Modal, ListGroup, Spinner, Tabs, Tab } from 'react-bootstrap';
 import { resumesAPI, jobsAPI, applicationsAPI } from '../services/api';
+import CandidateProfile from './CandidateProfile';
 
 function CandidatePortal() {
   const [resumes, setResumes] = useState([]);
@@ -19,6 +20,7 @@ function CandidatePortal() {
   const [processingJobs, setProcessingJobs] = useState({});
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [activeTab, setActiveTab] = useState('profile');
 
   useEffect(() => {
     loadResumes();
@@ -185,208 +187,220 @@ function CandidatePortal() {
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
       {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
 
-      {/* Resume Upload Section */}
-      <Card className="mb-4">
-        <Card.Header>
-          <h3>Upload Resume</h3>
-        </Card.Header>
-        <Card.Body>
-          <Form onSubmit={handleUploadResume}>
-            <Form.Group className="mb-3">
-              <Form.Label>Resume File (PDF, DOC, DOCX, TXT) *</Form.Label>
-              <Form.Control
-                id="resumeFile"
-                type="file"
-                accept=".pdf,.doc,.docx,.txt"
-                onChange={handleFileChange}
-                required
-              />
-              <Form.Text className="text-muted">
-                Maximum file size: 10MB
-              </Form.Text>
-            </Form.Group>
+      <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="mb-4">
+        <Tab eventKey="profile" title="My Profile">
+          <CandidateProfile />
+        </Tab>
 
-            <Button type="submit" variant="primary" disabled={loading}>
-              {loading ? 'Uploading...' : 'Upload Resume'}
-            </Button>
-          </Form>
+        <Tab eventKey="resumes" title="Resumes">
+          {/* Resume Upload Section */}
+          <Card className="mb-4">
+            <Card.Header>
+              <h3>Upload Resume</h3>
+            </Card.Header>
+            <Card.Body>
+              <Form onSubmit={handleUploadResume}>
+                <Form.Group className="mb-3">
+                  <Form.Label>Resume File (PDF, DOC, DOCX, TXT) *</Form.Label>
+                  <Form.Control
+                    id="resumeFile"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt"
+                    onChange={handleFileChange}
+                    required
+                  />
+                  <Form.Text className="text-muted">
+                    Maximum file size: 10MB
+                  </Form.Text>
+                </Form.Group>
 
+                <Button type="submit" variant="primary" disabled={loading}>
+                  {loading ? 'Uploading...' : 'Upload Resume'}
+                </Button>
+              </Form>
+
+              {resumes.length > 0 && (
+                <div className="mt-3">
+                  <Form.Label>Select Resume for Matching:</Form.Label>
+                  <Form.Select
+                    value={selectedResumeId}
+                    onChange={(e) => setSelectedResumeId(e.target.value)}
+                  >
+                    {resumes.map((resume) => (
+                      <option key={resume._id} value={resume._id}>
+                        {resume.fileName} ({new Date(resume.createdAt).toLocaleDateString()})
+                      </option>
+                    ))}
+                  </Form.Select>
+                </div>
+              )}
+            </Card.Body>
+          </Card>
+
+          {/* My Resumes Section */}
           {resumes.length > 0 && (
-            <div className="mt-3">
-              <Form.Label>Select Resume for Matching:</Form.Label>
-              <Form.Select
-                value={selectedResumeId}
-                onChange={(e) => setSelectedResumeId(e.target.value)}
-              >
-                {resumes.map((resume) => (
-                  <option key={resume._id} value={resume._id}>
-                    {resume.fileName} ({new Date(resume.createdAt).toLocaleDateString()})
-                  </option>
-                ))}
-              </Form.Select>
-            </div>
-          )}
-        </Card.Body>
-      </Card>
-
-      {/* My Resumes Section */}
-      {resumes.length > 0 && (
-        <Card className="mb-4">
-          <Card.Header>
-            <h3>My Resumes</h3>
-          </Card.Header>
-          <Card.Body>
-            <Table responsive striped hover>
-              <thead>
-                <tr>
-                  <th>File Name</th>
-                  <th>Uploaded</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {resumes.map((resume) => (
-                  <tr key={resume._id}>
-                    <td>{resume.fileName}</td>
-                    <td>{new Date(resume.createdAt).toLocaleDateString()}</td>
-                    <td>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() => handleDeleteResume(resume._id)}
-                      >
-                        Delete
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card.Body>
-        </Card>
-      )}
-
-      {/* Jobs List Section */}
-      <Card className="mb-4">
-        <Card.Header>
-          <h3>Available Jobs</h3>
-        </Card.Header>
-        <Card.Body>
-          {jobs.length === 0 ? (
-            <p className="text-muted">No jobs available at the moment.</p>
-          ) : (
-            <Table responsive striped hover>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Company</th>
-                  <th>Location</th>
-                  <th>Skills</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {jobs.map((job) => (
-                  <tr key={job._id}>
-                    <td>{job.title}</td>
-                    <td>{job.company}</td>
-                    <td>{job.location || 'N/A'}</td>
-                    <td>
-                      {job.skillsRequired?.slice(0, 3).map((skill, idx) => (
-                        <Badge key={idx} bg="secondary" className="me-1">
-                          {skill}
-                        </Badge>
-                      ))}
-                      {job.skillsRequired?.length > 3 && '...'}
-                    </td>
-                    <td>
-                      <Button
-                        size="sm"
-                        variant="info"
-                        onClick={() => handleViewJob(job)}
-                        className="me-2"
-                      >
-                        View
-                      </Button>
-                      {selectedResumeId && (
-                        <>
+            <Card className="mb-4">
+              <Card.Header>
+                <h3>My Resumes</h3>
+              </Card.Header>
+              <Card.Body>
+                <Table responsive striped hover>
+                  <thead>
+                    <tr>
+                      <th>File Name</th>
+                      <th>Uploaded</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resumes.map((resume) => (
+                      <tr key={resume._id}>
+                        <td>{resume.fileName}</td>
+                        <td>{new Date(resume.createdAt).toLocaleDateString()}</td>
+                        <td>
                           <Button
                             size="sm"
-                            variant="warning"
-                            onClick={() => handleGetMatchScore(job)}
-                            disabled={loading || isProcessing(job._id)}
+                            variant="danger"
+                            onClick={() => handleDeleteResume(resume._id)}
+                          >
+                            Delete
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </Card.Body>
+            </Card>
+          )}
+        </Tab>
+
+        <Tab eventKey="jobs" title="Available Jobs">
+          {/* Jobs List Section */}
+          <Card className="mb-4">
+            <Card.Header>
+              <h3>Available Jobs</h3>
+            </Card.Header>
+            <Card.Body>
+              {jobs.length === 0 ? (
+                <p className="text-muted">No jobs available at the moment.</p>
+              ) : (
+                <Table responsive striped hover>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Company</th>
+                      <th>Location</th>
+                      <th>Skills</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {jobs.map((job) => (
+                      <tr key={job._id}>
+                        <td>{job.title}</td>
+                        <td>{job.company}</td>
+                        <td>{job.location || 'N/A'}</td>
+                        <td>
+                          {job.skillsRequired?.slice(0, 3).map((skill, idx) => (
+                            <Badge key={idx} bg="secondary" className="me-1">
+                              {skill}
+                            </Badge>
+                          ))}
+                          {job.skillsRequired?.length > 3 && '...'}
+                        </td>
+                        <td>
+                          <Button
+                            size="sm"
+                            variant="info"
+                            onClick={() => handleViewJob(job)}
                             className="me-2"
                           >
-                            {isProcessing(job._id) ? (
-                              <>
-                                <Spinner animation="border" size="sm" role="status" className="me-2" />
-                                Processing...
-                              </>
-                            ) : (
-                              'Get Match Score'
-                            )}
+                            View
                           </Button>
-                          {!applications.find(app => app.jobId?._id === job._id) && (
-                            <Button
-                              size="sm"
-                              variant="success"
-                              onClick={() => handleApply(job)}
-                              disabled={loading || isProcessing(job._id)}
-                            >
-                              Apply
-                            </Button>
+                          {selectedResumeId && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="warning"
+                                onClick={() => handleGetMatchScore(job)}
+                                disabled={loading || isProcessing(job._id)}
+                                className="me-2"
+                              >
+                                {isProcessing(job._id) ? (
+                                  <>
+                                    <Spinner animation="border" size="sm" role="status" className="me-2" />
+                                    Processing...
+                                  </>
+                                ) : (
+                                  'Get Match Score'
+                                )}
+                              </Button>
+                              {!applications.find(app => app.jobId?._id === job._id) && (
+                                <Button
+                                  size="sm"
+                                  variant="success"
+                                  onClick={() => handleApply(job)}
+                                  disabled={loading || isProcessing(job._id)}
+                                >
+                                  Apply
+                                </Button>
+                              )}
+                            </>
                           )}
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Card.Body>
-      </Card>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Card.Body>
+          </Card>
+        </Tab>
 
-      {/* My Applications Section */}
-      <Card>
-        <Card.Header>
-          <h3>My Applications</h3>
-        </Card.Header>
-        <Card.Body>
-          {applications.length === 0 ? (
-            <p className="text-muted">You haven't applied to any jobs yet.</p>
-          ) : (
-            <Table responsive striped hover>
-              <thead>
-                <tr>
-                  <th>Job Title</th>
-                  <th>Company</th>
-                  <th>Applied Date</th>
-                  <th>Match Score</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {applications.map((app) => (
-                  <tr key={app._id}>
-                    <td>{app.jobId?.title || 'N/A'}</td>
-                    <td>{app.jobId?.company || 'N/A'}</td>
-                    <td>{new Date(app.createdAt).toLocaleDateString()}</td>
-                    <td>
-                      <Badge bg={app.matchScore >= 70 ? 'success' : app.matchScore >= 50 ? 'warning' : 'danger'}>
-                        {app.matchScore}%
-                      </Badge>
-                    </td>
-                    <td>
-                      <Badge bg="info">{app.status}</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Card.Body>
-      </Card>
+        <Tab eventKey="applications" title="My Applications">
+          {/* My Applications Section */}
+          <Card>
+            <Card.Header>
+              <h3>My Applications</h3>
+            </Card.Header>
+            <Card.Body>
+              {applications.length === 0 ? (
+                <p className="text-muted">You haven't applied to any jobs yet.</p>
+              ) : (
+                <Table responsive striped hover>
+                  <thead>
+                    <tr>
+                      <th>Job Title</th>
+                      <th>Company</th>
+                      <th>Applied Date</th>
+                      <th>Match Score</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {applications.map((app) => (
+                      <tr key={app._id}>
+                        <td>{app.jobId?.title || 'N/A'}</td>
+                        <td>{app.jobId?.company || 'N/A'}</td>
+                        <td>{new Date(app.createdAt).toLocaleDateString()}</td>
+                        <td>
+                          <Badge bg={app.matchScore >= 70 ? 'success' : app.matchScore >= 50 ? 'warning' : 'danger'}>
+                            {app.matchScore}%
+                          </Badge>
+                        </td>
+                        <td>
+                          <Badge bg="info">{app.status}</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              )}
+            </Card.Body>
+          </Card>
+        </Tab>
+      </Tabs>
 
       {/* Job Details Modal */}
       <Modal show={showJobModal} onHide={() => setShowJobModal(false)} size="lg">

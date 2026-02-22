@@ -5,18 +5,6 @@ const jobSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  description: {
-    type: String,
-    required: true,
-  },
-  requirements: {
-    type: [String],
-    default: [],
-  },
-  skillsRequired: {
-    type: [String],
-    default: [],
-  },
   company: {
     type: String,
     required: true,
@@ -24,6 +12,18 @@ const jobSchema = new mongoose.Schema({
   location: {
     type: String,
     default: '',
+  },
+  description: {
+    type: String,
+    required: true,
+  },
+  requirements: {
+    type: String,
+    default: '',
+  },
+  skillsRequired: {
+    type: [String],
+    default: [],
   },
   recruiterId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -33,6 +33,36 @@ const jobSchema = new mongoose.Schema({
   createdAt: {
     type: Date,
     default: Date.now,
+  },
+  // New fields for candidate matching
+  primarySkills: {
+    type: [String],
+    default: [],
+  },
+  secondarySkills: {
+    type: [String],
+    default: [],
+  },
+  candidateLocation: {
+    type: String,
+    default: '',
+  },
+  preferredJobLocation: {
+    type: String,
+    default: '',
+  },
+  experienceRequired: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  coreExperience: {
+    type: String,
+    default: '',
+  },
+  expectation: {
+    type: String,
+    default: '',
   },
 });
 

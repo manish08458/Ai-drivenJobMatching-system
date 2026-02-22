@@ -11,26 +11,20 @@ const requireAuth = async (req, res, next) => {
     const token = req.headers.authorization?.replace('Bearer ', '');
     
     if (!token) {
-      return res.status(401).json({ error: 'No token provided. Authentication required.' });
+      return res.status(401).json({ success: false, message: 'No token provided' });
     }
 
     const decoded = jwt.verify(token, JWT_SECRET);
     const user = await User.findById(decoded.userId).select('-passwordHash');
     
     if (!user) {
-      return res.status(401).json({ error: 'User not found.' });
+      return res.status(401).json({ success: false, message: 'User not found' });
     }
 
     req.user = user;
     next();
   } catch (error) {
-    if (error.name === 'JsonWebTokenError') {
-      return res.status(401).json({ error: 'Invalid token.' });
-    }
-    if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ error: 'Token expired.' });
-    }
-    res.status(500).json({ error: 'Authentication error: ' + error.message });
+    return res.status(401).json({ success: false, message: 'Invalid token' });
   }
 };
 
@@ -40,11 +34,11 @@ const requireAuth = async (req, res, next) => {
 const requireRole = (role) => {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required.' });
+      return res.status(401).json({ success: false, message: 'Authentication required' });
     }
     
     if (req.user.role !== role) {
-      return res.status(403).json({ error: `Access denied. ${role} role required.` });
+      return res.status(403).json({ success: false, message: `Access denied. Required role: ${role}` });
     }
     
     next();

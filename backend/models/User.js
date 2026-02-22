@@ -27,6 +27,50 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+
+  // New candidate profile fields (optional, backward compatible)
+  candidatePhone: {
+    type: String,
+    default: '',
+  },
+  primarySkills: {
+    type: [String],
+    default: [],
+  },
+  secondarySkills: {
+    type: [String],
+    default: [],
+  },
+  candidateLocation: {
+    type: String,
+    default: '',
+  },
+  preferredJobLocation: {
+    type: String,
+    default: '',
+  },
+  secondaryPreferredJobLocation: {
+    type: String,
+    default: '',
+  },
+  experience: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100,
+  },
+  coreExperience: {
+    type: String,
+    default: '',
+  },
+  expectation: {
+    type: String,
+    default: '',
+  },
+  profileCompletedAt: {
+    type: Date,
+    default: null,
+  },
 });
 
 // Hash password before saving

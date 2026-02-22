@@ -11,22 +11,29 @@ import './App.css';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
-  const { user, loading } = useAuth();
+  // If no specific role required allow through
+  if (!requiredRole) return children;
 
-  if (loading) {
-    return <div className="text-center mt-5">Loading...</div>;
-  }
-
-  if (!user) {
+  // Read only the matching role storage as required
+  const storageKey = requiredRole === 'recruiter' ? 'recruiterAuth' : 'candidateAuth';
+  const raw = localStorage.getItem(storageKey);
+  if (!raw) {
     return <Navigate to="/login" replace />;
   }
 
-  if (requiredRole && user.role !== requiredRole) {
-    // Redirect to appropriate dashboard
-    return <Navigate to={user.role === 'recruiter' ? '/recruiter' : '/candidate'} replace />;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed?.user || parsed.user.role !== requiredRole) {
+      // role mismatch - clear that role's stored auth and redirect
+      localStorage.removeItem(storageKey);
+      return <Navigate to="/login" replace />;
+    }
+    // valid
+    return children;
+  } catch (e) {
+    localStorage.removeItem(storageKey);
+    return <Navigate to="/login" replace />;
   }
-
-  return children;
 };
 
 function AppContent() {

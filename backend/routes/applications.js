@@ -4,6 +4,7 @@ const Application = require('../models/Application');
 const Job = require('../models/Job');
 const Resume = require('../models/Resume');
 const Match = require('../models/Match');
+const User = require('../models/User');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { matchCandidateToJob } = require('../services/claudeService');
 
@@ -119,10 +120,56 @@ router.post('/match/score', requireAuth, requireRole('candidate'), async (req, r
           feedbackSummary = feedbackTexts.join('\n');
         }
 
+        // Fetch candidate user profile
+        const candidateUser = await User.findById(req.user._id);
+
+        // Build enhanced input by appending profile data to resumeText
+        let enhancedResumeText = resume.resumeText || '';
+
+        if (candidateUser) {
+          const profileSummary = [];
+          if (candidateUser.primarySkills?.length) {
+            profileSummary.push(`Primary Skills: ${candidateUser.primarySkills.join(', ')}`);
+          }
+          if (candidateUser.secondarySkills?.length) {
+            profileSummary.push(`Secondary Skills: ${candidateUser.secondarySkills.join(', ')}`);
+          }
+          if (candidateUser.experience > 0) {
+            profileSummary.push(`Experience: ${candidateUser.experience} years`);
+          }
+          if (candidateUser.coreExperience) {
+            profileSummary.push(`Core Experience: ${candidateUser.coreExperience}`);
+          }
+          if (candidateUser.preferredJobLocation) {
+            profileSummary.push(`Preferred Location: ${candidateUser.preferredJobLocation}`);
+          }
+          if (candidateUser.expectation) {
+            profileSummary.push(`Expectation: ${candidateUser.expectation}`);
+          }
+
+          if (profileSummary.length > 0) {
+            enhancedResumeText = enhancedResumeText + '\n\n' + profileSummary.join('\n');
+          }
+        }
+
+        // Normalize job data to ensure arrays
+        const normalizedJob = {
+          ...job.toObject(),
+          skillsRequired: Array.isArray(job.skillsRequired) 
+            ? job.skillsRequired 
+            : (job.skillsRequired ? job.skillsRequired.split(',').map(s => s.trim()).filter(s => s) : []),
+          primarySkills: Array.isArray(job.primarySkills)
+            ? job.primarySkills
+            : (job.primarySkills ? job.primarySkills.split(',').map(s => s.trim()).filter(s => s) : []),
+          secondarySkills: Array.isArray(job.secondarySkills)
+            ? job.secondarySkills
+            : (job.secondarySkills ? job.secondarySkills.split(',').map(s => s.trim()).filter(s => s) : []),
+        };
+
         // Call matching service (AI)
         const matchResult = await matchCandidateToJob({
-          job,
-          resumeText: resume.resumeText,
+          job: normalizedJob,
+          resumeText: enhancedResumeText,
           feedbackSummary,
         });
 
@@ -199,10 +246,56 @@ router.post('/apply', requireAuth, requireRole('candidate'), async (req, res) =>
       feedbackSummary = feedbackTexts.join('\n');
     }
 
+    // Fetch candidate user profile
+    const candidateUser = await User.findById(req.user._id);
+
+    // Build enhanced input by appending profile data to resumeText
+    let enhancedResumeText = resume.resumeText || '';
+
+    if (candidateUser) {
+      const profileSummary = [];
+      if (candidateUser.primarySkills?.length) {
+        profileSummary.push(`Primary Skills: ${candidateUser.primarySkills.join(', ')}`);
+      }
+      if (candidateUser.secondarySkills?.length) {
+        profileSummary.push(`Secondary Skills: ${candidateUser.secondarySkills.join(', ')}`);
+      }
+      if (candidateUser.experience > 0) {
+        profileSummary.push(`Experience: ${candidateUser.experience} years`);
+      }
+      if (candidateUser.coreExperience) {
+        profileSummary.push(`Core Experience: ${candidateUser.coreExperience}`);
+      }
+      if (candidateUser.preferredJobLocation) {
+        profileSummary.push(`Preferred Location: ${candidateUser.preferredJobLocation}`);
+      }
+      if (candidateUser.expectation) {
+        profileSummary.push(`Expectation: ${candidateUser.expectation}`);
+      }
+
+      if (profileSummary.length > 0) {
+        enhancedResumeText = enhancedResumeText + '\n\n' + profileSummary.join('\n');
+      }
+    }
+
+    // Normalize job data to ensure arrays
+    const normalizedJob = {
+      ...job.toObject(),
+      skillsRequired: Array.isArray(job.skillsRequired) 
+        ? job.skillsRequired 
+        : (job.skillsRequired ? job.skillsRequired.split(',').map(s => s.trim()).filter(s => s) : []),
+      primarySkills: Array.isArray(job.primarySkills)
+        ? job.primarySkills
+        : (job.primarySkills ? job.primarySkills.split(',').map(s => s.trim()).filter(s => s) : []),
+      secondarySkills: Array.isArray(job.secondarySkills)
+        ? job.secondarySkills
+        : (job.secondarySkills ? job.secondarySkills.split(',').map(s => s.trim()).filter(s => s) : []),
+    };
+
     // Calculate match score
     const matchResult = await matchCandidateToJob({
-      job,
-      resumeText: resume.resumeText,
+      job: normalizedJob,
+      resumeText: enhancedResumeText,
       feedbackSummary,
     });
 

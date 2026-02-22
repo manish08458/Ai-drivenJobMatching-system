@@ -10,6 +10,7 @@ const app = express();
 
 // Middleware
 app.use(cors());
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -22,7 +23,8 @@ app.use('/api/matches', require('./routes/matches'));
 app.use('/api/applications', require('./routes/applications'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/recruiter', require('./routes/recruiter'));
-
+// app.use('/api/candidate', require('./routes/candidate'));
+app.use('/api/candidate', require('./routes/candidateProfile'));
 // MongoDB Connection with Auto-Reconnect
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ai_resume_matching';
 
