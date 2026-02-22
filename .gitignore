@@ -36,3 +36,7 @@ frontend/dist/
 Thumbs.db
 
 
+# Local environment files
+backend/.env
+frontend/.env.local
+frontend/.env
