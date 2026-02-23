@@ -59,9 +59,9 @@ const connectDB = async () => {
       console.error('\n⚠️  Local MongoDB Connection Failed!');
       console.error('Make sure MongoDB is installed and running on your machine.');
       console.error('Install: https://www.mongodb.com/try/download/community');
-      console.error('\nRetrying connection in 5 seconds...');
-      // Retry connection after 5 seconds
-      setTimeout(connectDB, 5000);
+      console.error('\nRetrying connection in 30 seconds...');
+      // Retry connection after 30 seconds (reduced spam)
+      setTimeout(connectDB, 30000);
     }
   }
 };
@@ -77,12 +77,15 @@ mongoose.connection.on('error', (err) => {
 
 mongoose.connection.on('disconnected', () => {
   console.warn('⚠️  Mongoose disconnected. Attempting to reconnect...');
-  // Auto-reconnect after 2 seconds
+  // Auto-reconnect after 10 seconds (reduced spam)
   setTimeout(() => {
     connectDB().catch(err => {
-      console.error('Reconnection attempt failed:', err.message);
+      // Only log error, don't spam
+      if (!err.message.includes('ECONNREFUSED')) {
+        console.error('Reconnection attempt failed:', err.message);
+      }
     });
-  }, 2000);
+  }, 10000);
 });
 
 // Handle application termination

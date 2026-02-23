@@ -26,6 +26,7 @@ function JobMatches() {
   const [selectedMatch, setSelectedMatch] = useState(null);
   const [feedback, setFeedback] = useState({ feedback: '', feedbackScore: '' });
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadData depends on jobId, run when jobId changes
   useEffect(() => {
     loadData();
   }, [jobId]);

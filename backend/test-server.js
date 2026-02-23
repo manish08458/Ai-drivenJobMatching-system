@@ -50,3 +50,36 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/ai_resume
   process.exit(1);
 });
 
+/* Diagnostic script: verifies env and attempts a MongoDB connection (no secrets output) */
+require('dotenv').config();
+const { MongoClient } = require('mongodb');
+
+(async () => {
+  try {
+    console.log('PORT set?', !!process.env.PORT);
+    console.log('MONGODB_URI set?', !!process.env.MONGODB_URI);
+    console.log('GEMINI_API_KEY set?', !!process.env.GEMINI_API_KEY);
+
+    if (!process.env.MONGODB_URI) {
+      console.error('MONGODB_URI missing in .env. Add your connection string to backend/.env and retry.');
+      process.exit(1);
+    }
+
+    console.log('Attempting to connect to MongoDB (will not echo credentials)...');
+    const client = new MongoClient(process.env.MONGODB_URI, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    await client.connect();
+    const admin = client.db().admin();
+    const info = await admin.serverStatus();
+    console.log('MongoDB connected. Version:', info.version);
+    await client.close();
+    console.log('Diagnostic completed successfully.');
+    process.exit(0);
+  } catch (err) {
+    console.error('Diagnostic failed:', err.message || err);
+    process.exit(2);
+  }
+})();
+

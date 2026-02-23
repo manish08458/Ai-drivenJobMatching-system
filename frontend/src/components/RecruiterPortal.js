@@ -302,6 +302,7 @@ const extractResumeText = (app) => {
 };
 
   // compute match score using only resume data (skills, experience, resume text relevance)
+  // eslint-disable-next-line no-unused-vars -- reserved for client-side fallback when backend score missing
   const computeMatchScore = (app) => {
 	const job = selectedJob;
 	if (!job || !app) return 0;
@@ -492,6 +493,7 @@ const extractResumeText = (app) => {
     await loadCandidateProfile(candidateId);
   };
 
+  // eslint-disable-next-line no-unused-vars -- used when wiring "Give feedback" button to modal
   const handleOpenFeedback = async (app) => {
     if (!app || !app.candidateId) {
       setError('Invalid candidate data. Cannot provide feedback.');

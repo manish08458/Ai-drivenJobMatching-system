@@ -22,6 +22,7 @@ function CandidatePortal() {
   const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('profile');
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
   useEffect(() => {
     loadResumes();
     loadJobs();
